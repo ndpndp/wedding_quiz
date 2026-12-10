@@ -87,6 +87,17 @@ function results_() {
   }));
 }
 
+// Cấu hình + câu hỏi đọc từ Sheet một lần rồi giữ 60 giây, để mỗi lượt nộp bài không phải đọc lại Sheet
+function data_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('data');
+  if (hit) return JSON.parse(hit);
+  const c = cfg_();
+  const d = { c: c, qs: questions_(c.seconds) };
+  cache.put('data', JSON.stringify(d), 60);
+  return d;
+}
+
 const better_ = (a, b) => b.score - a.score || a.time - b.time || a.row - b.row;
 
 /* ---------- API ---------- */
@@ -106,16 +117,16 @@ function doGet(e) {
     if (action === 'answers') {
       const hit = cache.get('answers');
       if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
-      const c = cfg_();
+      const d = data_();
       // game còn mở thì không lộ đáp án
-      const out = JSON.stringify(c.open ? { ok: false, open: true } : { ok: true, questions: questions_(c.seconds).map(x => ({ q: x.q, options: x.options, key: x.key })) });
+      const out = JSON.stringify(d.c.open ? { ok: false, open: true } : { ok: true, questions: d.qs.map(x => ({ q: x.q, options: x.options, key: x.key })) });
       cache.put('answers', out, 15);
       return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
     }
     const hit = cache.get('state');
     if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
-    const c = cfg_();
-    const qs = questions_(c.seconds).map(x => ({ q: x.q, options: x.options, secs: x.secs })); // không gửi đáp án
+    const d = data_(), c = d.c;
+    const qs = d.qs.map(x => ({ q: x.q, options: x.options, secs: x.secs })); // không gửi đáp án
     const out = JSON.stringify({ ok: true, open: c.open, bride: c.bride, groom: c.groom, questions: qs });
     cache.put('state', out, 15);
     return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
@@ -129,7 +140,7 @@ function board_() {
   const teams = {};
   rs.forEach(r => { if (!r.side) return; const t = teams[r.side] || (teams[r.side] = { n: 0, sum: 0 }); t.n++; t.sum += r.score; });
   Object.keys(teams).forEach(k => { teams[k] = { n: teams[k].n, avg: Math.round(teams[k].sum / teams[k].n) }; });
-  return { ok: true, count: rs.length, open: cfg_().open, top: rs.slice(0, 10).map(r => ({ name: r.name, side: r.side, score: r.score, correct: r.correct, time: r.time })), teams };
+  return { ok: true, count: rs.length, open: data_().c.open, top: rs.slice(0, 10).map(r => ({ name: r.name, side: r.side, score: r.score, correct: r.correct, time: r.time })), teams };
 }
 
 function doPost(e) {
@@ -145,12 +156,13 @@ function doPost(e) {
 }
 
 function submit_(b) {
-  const c = cfg_();
+  const d = data_(), c = d.c, qs = d.qs;
   if (!c.open) return { ok: false, closed: true, error: 'Trò chơi đang đóng.' };
-  const qs = questions_(c.seconds);
   const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const device = String(b.device || '').slice(0, 64);
   if (!name || !device) return { ok: false, error: 'Thiếu tên.' };
+  const cache = CacheService.getScriptCache();
+  if (cache.get('dv_' + device)) return { ok: false, duplicate: true, error: 'Máy này đã chơi rồi.' };
   const ans = Array.isArray(b.answers) ? b.answers : [], tms = Array.isArray(b.times) ? b.times : [];
 
   let score = 0, correct = 0, total = 0;
@@ -170,8 +182,8 @@ function submit_(b) {
       return { ok: false, duplicate: true, error: 'Máy này đã chơi rồi.' };
     // thêm dấu ' để tên không bị hiểu là công thức
     s.appendRow([new Date(), /^[=+\-@]/.test(name) ? "'" + name : name, side, score, correct, secs, device, ans.map(x => (x >= 0 ? 'ABCD'[x] : '-')).join('')]);
-    SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
+  cache.put('dv_' + device, '1', 21600);
 
   const rs = results_();
   const me = { score, time: secs, row: rs.length - 1 };
@@ -184,6 +196,6 @@ function setStatus_(b) {
   if (!c.pin || String(b.pin || '').trim() !== c.pin) return { ok: false, error: 'Sai mã PIN.' };
   const s = sh_(SH_C), v = s.getDataRange().getValues();
   for (let i = 1; i < v.length; i++) if (String(v[i][0]).trim() === 'Trạng thái') s.getRange(i + 1, 2).setValue(b.open ? 'Mở' : 'Đóng');
-  CacheService.getScriptCache().removeAll(['state', 'board', 'answers']);
+  CacheService.getScriptCache().removeAll(['state', 'board', 'answers', 'data']);
   return { ok: true, open: !!b.open };
 }

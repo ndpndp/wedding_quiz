@@ -145,6 +145,7 @@ $("joinF").onsubmit=e=>{e.preventDefault();const n=$("nm").value.replace(/\s+/g,
  me={name:n,side};answers=[];times=[];qi=0;show("sPlay");ask()};
 
 function ask(){const q=state.questions[qi],L="ABCD";
+ if(qi===state.questions.length-1)get("state").catch(()=>{}); // đánh thức máy chủ trước khi nộp bài
  $("pNo").textContent="Câu "+(qi+1)+"/"+state.questions.length;$("qText").textContent=q.q;
  $("opts").className="opts";$("opts").innerHTML=q.options.map((o,i)=>`<button class="opt o${i}" data-i="${i}"><b>${L[i]}</b><span>${esc(o)}</span></button>`).join("");
  const t0=performance.now(),ms=q.secs*1000,fill=$("tfill");let done=false;
@@ -156,13 +157,17 @@ function ask(){const q=state.questions[qi],L="ABCD";
  $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)finish(+b.dataset.i,performance.now()-t0)};
  tick()}
 
-async function submit(){show("sSend");$("sendT").textContent="Đang gửi bài…";$("sendMsg").textContent="Nhiều người gửi cùng lúc, chờ vài giây nhé.";$("resend").hidden=true;
+let waitT=0;
+async function submit(){show("sSend");$("sendT").textContent="Đang chấm điểm…";$("sendMsg").textContent="Chờ một chút nhé.";$("resend").hidden=true;
+ const t0=Date.now();clearInterval(waitT);waitT=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);
+  $("sendMsg").textContent=s<4?"Chờ một chút nhé.":s<10?"Đang xếp hạng bạn với "+(s<7?"mọi người…":"các khách khác…"):"Nhiều người gửi cùng lúc, bài của bạn vẫn đang được gửi ("+s+" giây)."},1000);
  try{const r=await retry(()=>post({action:"submit",device,name:me.name,side:me.side,answers,times}),7);
   if(r.ok){const res={...r,device,name:me.name,answers};store.set(KR,res);localStorage.removeItem(KP);renderDone(res);return}
   localStorage.removeItem(KP);
   $("sendT").textContent=r.duplicate?"Máy này đã chơi rồi":r.closed?"Trò chơi đã đóng":"Chưa gửi được";
   $("sendMsg").textContent=r.duplicate?"Mỗi điện thoại chỉ chơi một lần thôi nhé.":r.closed?"Rất tiếc, MC đã khoá trò chơi trước khi bài của bạn tới.":(r.error||"Có lỗi.");
- }catch(e){$("sendT").textContent="Chưa gửi được";$("sendMsg").textContent="Mạng đang chập chờn. Bài của bạn vẫn được giữ, bấm Gửi lại.";$("resend").hidden=false}}
+ }catch(e){$("sendT").textContent="Chưa gửi được";$("sendMsg").textContent="Mạng đang chập chờn. Bài của bạn vẫn được giữ, bấm Gửi lại.";$("resend").hidden=false}
+ finally{clearInterval(waitT)}}
 $("resend").onclick=submit;
 
 function renderDone(r){
