@@ -47,6 +47,7 @@
         Object.keys(teams).forEach(k => teams[k] = { n: teams[k].n, avg: Math.round(teams[k].sum / teams[k].n) });
         return { ok: true, count: rs.length, open: d.open, top: rs.slice(0, 10), teams };
       }
+      if (action === "answers") return d.open ? { ok: false, open: true } : { ok: true, questions: DQ.map(x => ({ q: x[0], options: x[1], key: x[2] })) };
       return { ok: true, open: d.open, bride: "Cô dâu", groom: "Chú rể", questions: DQ.map(x => ({ q: x[0], options: x[1], secs: x[3] })) };
     },
     async post(b) {
@@ -59,7 +60,7 @@
       const me = { name: String(b.name).slice(0, 40), side: b.side || "", score, correct, time: Math.round(total / 100) / 10, device: b.device, row: d.rows.length };
       d.rows.push(me); dsave(d);
       const rank = d.rows.map((r, i) => ({ ...r, row: i })).filter(r => better(r, me) < 0).length + 1;
-      return { ok: true, score, correct, total: DQ.length, rank, count: d.rows.length, key: DQ.map(q => q[2]) };
+      return { ok: true, score, correct, total: DQ.length, rank, count: d.rows.length };
     }
   };
 

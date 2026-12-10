@@ -107,6 +107,7 @@ input[type=text]{width:100%;min-height:52px;font:500 18px "Be Vietnam Pro",sans-
     <div class="rank" id="dRank"></div>
     <p id="dMsg" style="margin:8px 0 0"></p>
     <p class="mut" style="font-size:14px;margin:6px 0 0">Xem bảng xếp hạng trên màn hình lớn nhé!</p>
+    <div id="ansBox" style="margin-top:16px"><button class="btn ghost" id="ansBtn">Xem đáp án</button><p class="mut" id="ansMsg" style="font-size:14px;margin:8px 0 0"></p></div>
     <ul class="rev" id="dRev"></ul>
   </section>
 
@@ -157,20 +158,32 @@ function ask(){const q=state.questions[qi],L="ABCD";
 
 async function submit(){show("sSend");$("sendT").textContent="Đang gửi bài…";$("sendMsg").textContent="Nhiều người gửi cùng lúc, chờ vài giây nhé.";$("resend").hidden=true;
  try{const r=await retry(()=>post({action:"submit",device,name:me.name,side:me.side,answers,times}),7);
-  if(r.ok){const res={...r,device,name:me.name,answers,questions:state.questions};store.set(KR,res);localStorage.removeItem(KP);renderDone(res);return}
+  if(r.ok){const res={...r,device,name:me.name,answers};store.set(KR,res);localStorage.removeItem(KP);renderDone(res);return}
   localStorage.removeItem(KP);
   $("sendT").textContent=r.duplicate?"Máy này đã chơi rồi":r.closed?"Trò chơi đã đóng":"Chưa gửi được";
   $("sendMsg").textContent=r.duplicate?"Mỗi điện thoại chỉ chơi một lần thôi nhé.":r.closed?"Rất tiếc, MC đã khoá trò chơi trước khi bài của bạn tới.":(r.error||"Có lỗi.");
  }catch(e){$("sendT").textContent="Chưa gửi được";$("sendMsg").textContent="Mạng đang chập chờn. Bài của bạn vẫn được giữ, bấm Gửi lại.";$("resend").hidden=false}}
 $("resend").onclick=submit;
 
-function renderDone(r){const L="ABCD";
+function renderDone(r){
  $("dName").textContent=r.name;$("dScore").textContent=r.score;$("dRank").textContent="Hạng "+r.rank+" / "+r.count;
  $("dMsg").textContent="Đúng "+r.correct+"/"+r.total+" câu. "+(r.correct===r.total?"Tri kỷ thật sự!":r.correct>=r.total*.7?"Hiểu hai người lắm đấy!":r.correct>=r.total*.4?"Cũng khá đấy!":"Phải đi ăn cưới nhiều hơn rồi!");
- $("dRev").innerHTML=(r.questions||[]).map((q,i)=>{const a=r.answers[i],k=r.key[i],ok=a===k;
-  return`<li><span class="${ok?"ok":"no"}">${ok?"✓":"✗"}</span> ${esc(q.q)}<small>Đáp án: ${L[k]}. ${esc(q.options[k])}${ok?"":a>=0?" · Bạn chọn "+L[a]:" · Hết giờ"}</small></li>`}).join("");
+ $("dRev").innerHTML="";$("ansBox").hidden=false;$("ansMsg").textContent="Đáp án được giữ bí mật đến khi MC kết thúc trò chơi.";
  show("sDone")}
 
+$("ansBtn").onclick=async()=>{const r=store.get(KR);if(!r)return;$("ansBtn").disabled=true;$("ansMsg").textContent="Đang mở đáp án…";
+ try{const a=await retry(()=>get("answers"),3);
+  if(!a.ok){$("ansMsg").textContent=a.open?"Trò chơi chưa kết thúc. Khi MC đóng game, bấm lại để xem đáp án nhé!":(a.error||"Chưa xem được, thử lại sau.");return}
+  const L="ABCD";$("ansBox").hidden=true;
+  $("dRev").innerHTML=a.questions.map((q,i)=>{const my=(r.answers||[])[i],k=q.key,ok=my===k;
+   return`<li><span class="${ok?"ok":"no"}">${ok?"✓":"✗"}</span> ${esc(q.q)}<small>Đáp án: ${L[k]}. ${esc(q.options[k])}${ok?"":my>=0?" · Bạn chọn "+L[my]:" · Hết giờ"}</small></li>`}).join("")}
+ catch(e){$("ansMsg").textContent="Mạng chập chờn, bấm lại nhé."}
+ finally{$("ansBtn").disabled=false}};
+
+// Mở trang với ?reset để xoá dữ liệu game trên máy này và chơi lại (không đụng dữ liệu trang khác)
+if(/[?&]reset\b/.test(location.search)){[KD,KR,KP].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+ device=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));store.set(KD,device);
+ history.replaceState(null,"",location.pathname)}
 load();
 }
 </script>

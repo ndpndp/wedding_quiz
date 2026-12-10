@@ -18,7 +18,7 @@ function caiDat() {
     const q = ss.insertSheet(SH_Q);
     q.appendRow(['Câu hỏi', 'Đáp án A', 'Đáp án B', 'Đáp án C', 'Đáp án D', 'Đáp án đúng (A/B/C/D)', 'Số giây (tuỳ chọn)']);
     [
-      ['Cô dâu và chú rể quen nhau lần đầu ở đâu? (câu mẫu, hãy sửa)', 'Trên mạng', 'Thanh mai trúc mã', 'Qua bạn bè giới thiệu', 'Duyên tiền định', 'B', '60'],
+      ['Cô dâu và chú rể quen nhau lần đầu ở đâu?', 'Trên mạng', 'Thanh mai trúc mã', 'Qua bạn bè giới thiệu', 'Duyên tiền định', 'B', '60'],
       ['Ai là người tỏ tình trước?', 'Cô dâu', 'Chú rể', '', '', 'B', 60],
       ['Chú rể làm nghề gì?', 'Lập trình game', 'Bác sĩ', 'Giáo viên', 'Kiến trúc sư', 'A', '60'],
       ['Món ăn cô dâu thích nhất?', 'Phở', 'Bánh canh', 'Lẩu', 'Chú rể', 'D', '60'],
@@ -103,6 +103,15 @@ function doGet(e) {
       cache.put('board', out, 4);
       return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
     }
+    if (action === 'answers') {
+      const hit = cache.get('answers');
+      if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+      const c = cfg_();
+      // game còn mở thì không lộ đáp án
+      const out = JSON.stringify(c.open ? { ok: false, open: true } : { ok: true, questions: questions_(c.seconds).map(x => ({ q: x.q, options: x.options, key: x.key })) });
+      cache.put('answers', out, 15);
+      return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
+    }
     const hit = cache.get('state');
     if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
     const c = cfg_();
@@ -167,7 +176,7 @@ function submit_(b) {
   const rs = results_();
   const me = { score, time: secs, row: rs.length - 1 };
   const rank = rs.filter(r => better_(r, me) < 0).length + 1;
-  return { ok: true, score, correct, total: qs.length, rank, count: rs.length, key: qs.map(q => q.key) };
+  return { ok: true, score, correct, total: qs.length, rank, count: rs.length }; // không gửi đáp án về điện thoại
 }
 
 function setStatus_(b) {
@@ -175,6 +184,6 @@ function setStatus_(b) {
   if (!c.pin || String(b.pin || '').trim() !== c.pin) return { ok: false, error: 'Sai mã PIN.' };
   const s = sh_(SH_C), v = s.getDataRange().getValues();
   for (let i = 1; i < v.length; i++) if (String(v[i][0]).trim() === 'Trạng thái') s.getRange(i + 1, 2).setValue(b.open ? 'Mở' : 'Đóng');
-  CacheService.getScriptCache().removeAll(['state', 'board']);
+  CacheService.getScriptCache().removeAll(['state', 'board', 'answers']);
   return { ok: true, open: !!b.open };
 }
