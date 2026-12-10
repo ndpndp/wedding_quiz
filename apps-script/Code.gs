@@ -105,6 +105,12 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'state';
+  if (action === 'submit' || action === 'setStatus') {
+    let body;
+    try { body = JSON.parse(e.parameter.p || '{}'); } catch (err) { return json_({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ.' }); }
+    try { return json_(action === 'submit' ? submit_(body) : setStatus_(body)); }
+    catch (err) { return json_({ ok: false, error: String(err) }); }
+  }
   try {
     const cache = CacheService.getScriptCache();
     if (action === 'board') {
@@ -162,7 +168,7 @@ function submit_(b) {
   const device = String(b.device || '').slice(0, 64);
   if (!name || !device) return { ok: false, error: 'Thiếu tên.' };
   const cache = CacheService.getScriptCache();
-  if (cache.get('dv_' + device)) return { ok: false, duplicate: true, error: 'Máy này đã chơi rồi.' };
+  if (cache.get('dv_' + device)) return again_(device, qs.length);
   const ans = Array.isArray(b.answers) ? b.answers : [], tms = Array.isArray(b.times) ? b.times : [];
 
   let score = 0, correct = 0, total = 0;
@@ -178,8 +184,10 @@ function submit_(b) {
   if (!lock.tryLock(25000)) return { ok: false, busy: true, error: 'Máy chủ đang bận, đang thử lại…' };
   try {
     const s = sh_(SH_R);
-    if (s.getLastRow() > 1 && s.getRange(2, 7, s.getLastRow() - 1, 1).createTextFinder(device).matchEntireCell(true).findNext())
-      return { ok: false, duplicate: true, error: 'Máy này đã chơi rồi.' };
+    if (s.getLastRow() > 1 && s.getRange(2, 7, s.getLastRow() - 1, 1).createTextFinder(device).matchEntireCell(true).findNext()) {
+      lock.releaseLock();
+      return again_(device, qs.length);
+    }
     // thêm dấu ' để tên không bị hiểu là công thức
     s.appendRow([new Date(), /^[=+\-@]/.test(name) ? "'" + name : name, side, score, correct, secs, device, ans.map(x => (x >= 0 ? 'ABCD'[x] : '-')).join('')]);
   } finally { lock.releaseLock(); }
@@ -189,6 +197,14 @@ function submit_(b) {
   const me = { score, time: secs, row: rs.length - 1 };
   const rank = rs.filter(r => better_(r, me) < 0).length + 1;
   return { ok: true, score, correct, total: qs.length, rank, count: rs.length }; // không gửi đáp án về điện thoại
+}
+
+// Máy đã nộp bài: trả lại đúng kết quả đã ghi (điểm, hạng hiện tại)
+function again_(device, total) {
+  const rs = results_(), me = rs.filter(r => r.device === device)[0];
+  if (!me) return { ok: false, error: 'Chưa gửi được, thử lại nhé.', busy: true };
+  const rank = rs.filter(r => better_(r, me) < 0).length + 1;
+  return { ok: true, again: true, score: me.score, correct: me.correct, total: total, rank: rank, count: rs.length };
 }
 
 function setStatus_(b) {

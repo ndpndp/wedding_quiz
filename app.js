@@ -4,18 +4,22 @@
   const DEMO = !API;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+  // Mọi lệnh đều đi bằng GET: POST tới Apps Script hay bị treo ở bước chuyển hướng
+  async function call(qs) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); // quá 15 giây thì thử lại
+    try {
+      const r = await fetch(API + "?" + qs + "&t=" + Date.now(), { signal: c.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
   async function get(action) {
     if (DEMO) return demo.get(action);
-    const r = await fetch(API + "?action=" + action + "&t=" + Date.now());
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
+    return call("action=" + action);
   }
   async function post(body) {
     if (DEMO) return demo.post(body);
-    // text/plain để trình duyệt không gửi preflight (Apps Script không trả lời OPTIONS)
-    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
+    return call("action=" + encodeURIComponent(body.action) + "&p=" + encodeURIComponent(JSON.stringify(body)));
   }
   // Thử lại khi mạng chập chờn hoặc máy chủ bận (nhiều khách gửi cùng lúc)
   async function retry(fn, tries = 6) {
@@ -54,7 +58,8 @@
       await sleep(400); const d = dload();
       if (b.action === "setStatus") { if (String(b.pin) !== "1234") return { ok: false, error: "Sai mã PIN (chế độ thử: 1234)." }; d.open = !!b.open; dsave(d); return { ok: true, open: d.open }; }
       if (!d.open) return { ok: false, closed: true, error: "Trò chơi đang đóng." };
-      if (d.rows.some(r => r.device === b.device)) return { ok: false, duplicate: true, error: "Máy này đã chơi rồi." };
+      const old = d.rows.findIndex(r => r.device === b.device);
+      if (old >= 0) { const me = { ...d.rows[old], row: old }; return { ok: true, again: true, score: me.score, correct: me.correct, total: DQ.length, rank: d.rows.map((r, i) => ({ ...r, row: i })).filter(r => better(r, me) < 0).length + 1, count: d.rows.length }; }
       let score = 0, correct = 0, total = 0;
       DQ.forEach((q, i) => { const t = Math.max(0, Math.min(q[3] * 1000, +b.times[i] || q[3] * 1000)); total += t; if (+b.answers[i] === q[2]) { correct++; score += 100 + Math.round(50 * (1 - t / (q[3] * 1000))); } });
       const me = { name: String(b.name).slice(0, 40), side: b.side || "", score, correct, time: Math.round(total / 100) / 10, device: b.device, row: d.rows.length };
