@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Màn chiếu · Ai hiểu cô dâu chú rể nhất?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sân khấu tiệc cưới — rực rỡ nhưng sang
+   IDEA: bảng vàng vinh danh trên phông đỏ rượu
+   PICTURE: QR lớn bên trái, bảng xếp hạng sống bên phải, bục vinh quang khi công bố
+   COLOUR and TYPE: đỏ rượu, vàng kim, trắng; Dancing Script cho tên đôi, Be Vietnam Pro cho số và chữ
+   LAYOUT: 16:9 cho máy chiếu, co giãn theo vw */
+:root{--wine:#7a1426;--wine2:#4a0a16;--gold:#e0b44a;--gold2:#f6dd94;--ink:#1d1416}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(90% 70% at 30% 20%,#a11d36 0%,var(--wine) 40%,var(--wine2) 100%);color:#fff;font:16px/1.4 "Be Vietnam Pro",system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<style>
+.stage{height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:2.2vh 3vw 2.6vh;gap:2vh}
+.title{text-align:center}
+.title .k{font-size:clamp(14px,1.3vw,22px);color:var(--gold2);font-weight:600;letter-spacing:.05em}
+.title h1{font:700 clamp(40px,5vw,92px)/1 "Dancing Script",cursive;margin:.3vh 0 0}
+.title h1 i{font-style:normal;color:var(--gold);padding:0 .12em}
+.main{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:3vw;min-height:0}
+.join{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.6vh}
+.qr{background:#fff;border-radius:2vw;padding:1.4vw;width:min(30vw,52vh);aspect-ratio:1;box-shadow:0 2vh 6vh -2vh rgba(0,0,0,.6),0 0 0 .5vw var(--gold)}
+.qr svg{display:block;width:100%;height:100%}
+.join .big{font-size:clamp(20px,2vw,38px);font-weight:700}
+.join .url{font-size:clamp(14px,1.2vw,22px);color:var(--gold2);word-break:break-all}
+.pill{display:inline-flex;gap:.6em;align-items:center;font-weight:700;font-size:clamp(14px,1.2vw,22px);padding:.4em 1em;border-radius:99px;background:rgba(0,0,0,.25)}
+.pill i{width:.7em;height:.7em;border-radius:50%;background:#7a7a7a}.pill.on i{background:#5be08a;box-shadow:0 0 0 .3em rgba(91,224,138,.25)}
+</style>
+<div class="stage">
+  <header class="title"><div class="k">Trò chơi tiệc cưới</div><h1 id="title">Ai hiểu cô dâu <i>&amp;</i> chú rể nhất?</h1></header>
+  <div class="main">
+    <section class="join">
+      <div class="qr" id="qr" aria-label="Mã QR vào trò chơi"></div>
+      <div class="big">Quét mã để chơi</div>
+      <div class="url" id="url"></div>
+      <div class="pill" id="pill"><i></i><span id="pillT">Đang tải…</span></div>
+    </section>
+
+<style>
+.board{background:rgba(0,0,0,.22);border:1px solid rgba(224,180,74,.35);border-radius:1.6vw;padding:2vh 2vw;display:flex;flex-direction:column;min-height:0}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.2vh}
+.bhead h2{font-size:clamp(20px,2vw,38px);margin:0}.bhead span{color:var(--gold2);font-size:clamp(14px,1.3vw,24px);font-weight:600}
+.rows{list-style:none;margin:0;padding:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:.8vh;flex:1;min-height:0}
+.rows li{display:grid;grid-template-columns:3.2vw minmax(0,1fr) auto auto;align-items:center;gap:1.2vw;background:rgba(255,255,255,.08);border-radius:1vw;padding:0 1.2vw;font-size:clamp(16px,1.6vw,30px);animation:pop .5s ease}
+.rows li .n{font-weight:800;text-align:center;color:var(--gold2)}
+.rows li .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rows li .sd{font-size:.7em;color:rgba(255,255,255,.7);white-space:nowrap}
+.rows li .sc{font-weight:800;font-variant-numeric:tabular-nums;min-width:4.5ch;text-align:right}
+.rows li:nth-child(1){background:linear-gradient(90deg,rgba(224,180,74,.55),rgba(224,180,74,.15))}
+.rows li:nth-child(2){background:linear-gradient(90deg,rgba(220,220,230,.35),rgba(255,255,255,.08))}
+.rows li:nth-child(3){background:linear-gradient(90deg,rgba(205,127,50,.4),rgba(255,255,255,.08))}
+.rows .empty{display:grid;place-items:center;color:rgba(255,255,255,.6);grid-template-columns:1fr;background:none;animation:none}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.teams{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.6vh 1.2vw;align-items:center;font-size:clamp(14px,1.3vw,24px);font-weight:600}
+.teams .bar{height:1.6vh;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}.teams .bar i{display:block;height:100%;background:var(--gold);border-radius:inherit;transition:width .8s}
+.teams .v{font-variant-numeric:tabular-nums;color:var(--gold2)}
+</style>
+    <section class="board">
+      <div class="bhead"><h2>Bảng xếp hạng</h2><span id="count">0 người chơi</span></div>
+      <ol class="rows" id="rows"></ol>
+    </section>
+  </div>
+  <footer class="teams" id="teams"></footer>
+</div>
+
+<style>
+.host{position:fixed;right:1.2vw;bottom:1.2vw;z-index:5}
+.gear{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.3);color:#fff;font-size:20px;cursor:pointer;opacity:.35}.gear:hover,.gear:focus-visible{opacity:1}
+.panel{position:absolute;right:0;bottom:54px;width:300px;background:#fff;color:var(--ink);border-radius:16px;padding:16px;display:grid;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.panel b{font-size:16px}.panel input{min-height:44px;font-size:16px;border:1.5px solid #e3d6d9;border-radius:10px;padding:8px 12px}
+.panel .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pb{min-height:44px;border:0;border-radius:10px;font:700 15px "Be Vietnam Pro",sans-serif;cursor:pointer;background:#f2e8ea;color:var(--wine)}.pb.pri{background:var(--wine);color:#fff}.pb.gold{background:var(--gold);color:#3b2a05}
+.panel small{color:#7b6a6d;font-size:13px}.panel .msg{font-size:14px;min-height:20px;color:var(--wine)}
+</style>
+<div class="host">
+  <div class="panel" id="panel" hidden>
+    <b>Điều khiển (host)</b>
+    <input type="password" id="pin" inputmode="numeric" placeholder="Mã PIN trong Sheet" autocomplete="off">
+    <div class="two"><button class="pb pri" id="hOpen">Mở game</button><button class="pb" id="hClose">Đóng game</button></div>
+    <button class="pb gold" id="hShow">Công bố top 3</button>
+    <button class="pb" id="hFull">Toàn màn hình</button>
+    <div class="msg" id="hMsg"></div>
+    <small>Phím tắt: H mở bảng này · F toàn màn hình · Space/→ lật từng hạng khi công bố · Esc thoát</small>
+  </div>
+  <button class="gear" id="gear" aria-label="Bảng điều khiển">⚙</button>
+</div>
+
+<style>
+.award{position:fixed;inset:0;z-index:4;background:radial-gradient(80% 70% at 50% 30%,#8e1830,#2b050d);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:5vh 4vw 4vh;text-align:center}
+.award h2{font:700 clamp(40px,5.5vw,100px)/1 "Dancing Script",cursive;margin:0;color:var(--gold2)}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:2vw;padding:0 6vw}
+.col{display:flex;flex-direction:column;align-items:center;gap:1.5vh;opacity:0;transform:translateY(4vh);transition:opacity .6s,transform .6s}
+.col.on{opacity:1;transform:none}
+.col .who{font-size:clamp(20px,2.4vw,46px);font-weight:800;line-height:1.15;text-wrap:balance}
+.col .meta{font-size:clamp(14px,1.4vw,26px);color:var(--gold2);font-weight:600}
+.col .blk{width:100%;border-radius:1.2vw 1.2vw 0 0;display:grid;place-items:center;font:800 clamp(48px,7vw,130px)/1 "Be Vietnam Pro",sans-serif;color:rgba(0,0,0,.35);box-shadow:inset 0 .6vh 0 rgba(255,255,255,.35)}
+.c1 .blk{height:38vh;background:linear-gradient(#f6dd94,#d29d2c)}.c2 .blk{height:28vh;background:linear-gradient(#f1f1f5,#a9abb8)}.c3 .blk{height:20vh;background:linear-gradient(#f0b27a,#b86a2c)}
+.award .hint{color:rgba(255,255,255,.55);font-size:clamp(13px,1.1vw,20px)}
+#fx{position:fixed;inset:0;z-index:6;pointer-events:none;width:100%;height:100%}
+</style>
+<div class="award" id="award" hidden>
+  <h2>Những người hiểu hai bạn nhất</h2>
+  <div class="pod" id="pod"></div>
+  <div class="hint">Bấm Space hoặc → để lật tiếp · Esc để quay lại</div>
+</div>
+<canvas id="fx"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+{
+const {get,post,retry,esc,DEMO}=window.Quiz,$=id=>document.getElementById(id);
+const joinUrl=new URL("./",location.href).href;
+let top=[],shown=0,stepTimer=0;
+
+// QR vẽ bằng SVG để luôn nét trên máy chiếu
+function drawQR(){$("url").textContent=joinUrl.replace(/^https?:\/\//,"");
+ if(!window.qrcode){$("qr").innerHTML='<p style="color:#7a1426;padding:1em;font-weight:700">Không tải được mã QR, hãy đọc địa chỉ bên dưới.</p>';return}
+ const q=qrcode(0,"M");q.addData(joinUrl);q.make();const n=q.getModuleCount();let p="";
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c},${r}h1v1h-1z`;
+ $("qr").innerHTML=`<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${p}" fill="#2b050d"/></svg>`}
+
+function setOpen(o){$("pill").classList.toggle("on",!!o);$("pillT").textContent=o?"Đang mở — mời mọi người tham gia":"Chưa mở"}
+
+async function loadState(){try{const s=await retry(()=>get("state"),3);if(s.ok){$("title").innerHTML=`Ai hiểu ${esc(s.bride)} <i>&amp;</i> ${esc(s.groom)} nhất?`;setOpen(s.open)}}catch(e){$("pillT").textContent="Không kết nối được máy chủ"}}
+
+async function loadBoard(){if(document.hidden)return;
+ try{const b=await get("board");if(!b.ok)return;top=b.top||[];setOpen(b.open);$("count").textContent=b.count+" người chơi";
+  const prev=$("rows").dataset.sig,sig=top.map(r=>r.name+r.score).join("|");
+  if(sig!==prev){$("rows").dataset.sig=sig;
+   $("rows").innerHTML=top.length?top.map((r,i)=>`<li><span class="n">${i+1}</span><span class="nm">${esc(r.name)}</span><span class="sd">${esc(r.side)} · ${r.correct} đúng</span><span class="sc">${r.score}</span></li>`).join(""):'<li class="empty">Chưa có ai chơi. Quét mã QR để là người đầu tiên!</li>'}
+  const T=b.teams||{},names=Object.keys(T).sort(),mx=Math.max(1,...names.map(k=>T[k].avg));
+  $("teams").innerHTML=names.map(k=>`<span>${esc(k)} <span class="v">(${T[k].n})</span></span><span class="bar"><i style="width:${T[k].avg/mx*100}%"></i></span><span class="v">TB ${T[k].avg}</span>`).join("")}
+ catch(e){}}
+
+/* ---- host ---- */
+const msg=t=>$("hMsg").textContent=t;
+async function setStatus(open){msg("Đang gửi…");try{const r=await retry(()=>post({action:"setStatus",pin:$("pin").value,open}),3);msg(r.ok?(open?"Đã mở game.":"Đã đóng game."):r.error);if(r.ok){setOpen(open);loadBoard()}}catch(e){msg("Không kết nối được, thử lại.")}}
+$("gear").onclick=()=>{$("panel").hidden=!$("panel").hidden;if(!$("panel").hidden)$("pin").focus()};
+$("hOpen").onclick=()=>setStatus(true);$("hClose").onclick=()=>setStatus(false);
+const full=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})};
+$("hFull").onclick=full;
+$("hShow").onclick=async()=>{$("panel").hidden=true;await loadBoard();openAward()};
+
+/* ---- công bố top 3: lật hạng 3 → 2 → 1 ---- */
+function openAward(){const p=[top[1],top[0],top[2]],cls=["c2","c1","c3"],no=[2,1,3];
+ $("pod").innerHTML=p.map((r,i)=>`<div class="col ${cls[i]}" data-rank="${no[i]}">${r?`<div class="who">${esc(r.name)}</div><div class="meta">${esc(r.side)} · ${r.score} điểm</div>`:`<div class="who">—</div><div class="meta">&nbsp;</div>`}<div class="blk">${no[i]}</div></div>`).join("");
+ shown=0;$("award").hidden=false;if(DEMO&&!top.length)msg("Chưa có người chơi.")}
+function step(){if($("award").hidden)return;if(shown>=3)return;shown++;const rank=4-shown,col=$("pod").querySelector(`[data-rank="${rank}"]`);col.classList.add("on");if(rank===1)confetti()}
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;
+ if(e.key==="h"||e.key==="H")$("gear").click();else if(e.key==="f"||e.key==="F")full();
+ else if(e.key===" "||e.key==="ArrowRight"||e.key==="Enter"){if(!$("award").hidden){e.preventDefault();step()}}
+ else if(e.key==="Escape"){$("award").hidden=true;$("panel").hidden=true}});
+$("award").onclick=step;
+
+function confetti(){const cv=$("fx"),x=cv.getContext("2d");if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ cv.width=innerWidth;cv.height=innerHeight;const C=["#e0b44a","#f6dd94","#ffffff","#ff8fa3","#c2364b"];
+ const ps=Array.from({length:220},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:6+Math.random()*8,c:C[Math.random()*C.length|0]}));
+ const t0=performance.now();(function f(t){x.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);x.restore()});
+  if(t-t0<6000)requestAnimationFrame(f);else x.clearRect(0,0,cv.width,cv.height)})(t0)}
+
+drawQR();loadState();loadBoard();setInterval(loadBoard,5000);
+if(DEMO)msg("Chế độ thử: PIN là 1234.");
+}
+</script>
+</body>
+</html>

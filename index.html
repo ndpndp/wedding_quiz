@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ai hiểu cô dâu chú rể nhất?</title>
+<meta name="theme-color" content="#7a1426">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vui, ấm, sang như một tấm thiệp cưới
+   IDEA: tấm thiệp mời chơi — nền đỏ rượu, khung vàng, thẻ câu hỏi trắng
+   PICTURE: thẻ câu hỏi lớn với 4 nút đáp án màu
+   COLOUR and TYPE: đỏ rượu #7a1426, vàng #d9a93b, trắng; Dancing Script cho tên, Be Vietnam Pro cho chữ
+   LAYOUT: một cột cho điện thoại, tối đa 520px */
+:root{--wine:#7a1426;--wine2:#5c0e1c;--gold:#d9a93b;--ink:#1d1416;--mut:#7b6a6d;--card:#fff;--line:#eadfe1}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:#5c0e1c}html,body{min-height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#9b1c33 0%,var(--wine) 45%,var(--wine2) 100%) fixed;color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 32px;min-height:100%;display:flex;flex-direction:column}
+.top{text-align:center;color:#fff;padding:10px 0 18px}
+.top .k{font-size:14px;letter-spacing:.04em;color:#f3d9a0;font-weight:600}
+.top h1{font:700 clamp(34px,10vw,46px)/1.05 "Dancing Script",cursive;margin:4px 0 0;color:#fff}
+.top h1 i{font-style:normal;color:var(--gold);padding:0 .15em}
+.card{background:var(--card);border-radius:22px;padding:22px 18px;box-shadow:0 20px 50px -20px rgba(0,0,0,.55),inset 0 0 0 1px rgba(217,169,59,.35)}
+.card h2{font-size:22px;line-height:1.25;margin:0 0 14px;text-wrap:balance}
+.mut{color:var(--mut)}.c{text-align:center}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--wine);color:#fff;font:700 17px "Be Vietnam Pro",sans-serif;cursor:pointer;margin-top:14px}
+.btn.ghost{background:#f4eced;color:var(--wine)}.btn:disabled{opacity:.6}
+.btn:focus-visible,input:focus-visible,.opt:focus-visible,.chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label.f{display:block;font-size:14px;font-weight:600;color:var(--mut);margin:14px 0 6px}
+input[type=text]{width:100%;min-height:52px;font:500 18px "Be Vietnam Pro",sans-serif;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;color:var(--ink);background:#fff}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chip{min-height:48px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font:600 15px "Be Vietnam Pro",sans-serif;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed=true]{border-color:var(--wine);background:#fbeef0;color:var(--wine)}
+.err{color:#b3261e;font-size:14px;margin-top:10px;min-height:20px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="k">Trò chơi tiệc cưới</div><h1 id="title">Ai hiểu cô dâu <i>&amp;</i> chú rể nhất?</h1></header>
+
+  <section id="sLoad" class="card c"><p class="mut">Đang tải câu hỏi…</p></section>
+
+  <section id="sClosed" class="card c" hidden>
+    <h2>Trò chơi chưa mở</h2>
+    <p class="mut" id="closedMsg">Chờ MC thông báo bắt đầu rồi bấm “Thử lại” nhé.</p>
+    <button class="btn" id="retryLoad">Thử lại</button>
+  </section>
+
+  <style>
+  .rules{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:-4px 0 4px}
+  .rules span{font-size:13px;font-weight:600;color:var(--wine);background:#fbeef0;border-radius:99px;padding:4px 12px}
+  </style>
+  <section id="sJoin" class="card" hidden>
+    <h2 class="c">Bạn hiểu hai người đến đâu?</h2>
+    <div class="rules"><span id="rN"></span><span>Trả lời nhanh, điểm cao</span><span>Mỗi máy chơi 1 lần</span></div>
+    <form id="joinF" novalidate>
+      <label class="f" for="nm">Tên của bạn</label>
+      <input type="text" id="nm" maxlength="40" autocomplete="name" placeholder="Ví dụ: Lan bạn cô dâu" required>
+      <label class="f">Bạn là khách bên nào?</label>
+      <div class="chips" id="sides"><button type="button" class="chip" aria-pressed="false">Nhà trai</button><button type="button" class="chip" aria-pressed="false">Nhà gái</button><button type="button" class="chip" aria-pressed="false">Bạn bè</button></div>
+      <div class="err" id="joinErr"></div>
+      <button class="btn">Bắt đầu</button>
+    </form>
+  </section>
+
+  <style>
+  .phead{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:600;font-size:15px;margin-bottom:10px}
+  .tbar{height:8px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;margin-bottom:14px}
+  .tbar i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left;border-radius:inherit}
+  .tbar.low i{background:#ff8a7a}
+  .qtext{font-size:clamp(21px,6vw,26px);font-weight:700;line-height:1.3;margin:0 0 18px;text-wrap:balance}
+  .opts{display:grid;gap:10px}
+  .opt{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:12px;min-height:60px;padding:8px 14px 8px 10px;border:0;border-radius:14px;color:#fff;font:600 17px/1.3 "Be Vietnam Pro",sans-serif;text-align:left;cursor:pointer;transition:transform .12s,filter .12s}
+  .opt b{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:18px}
+  .opt:active{transform:scale(.98)}
+  .opt.o0{background:#c2364b}.opt.o1{background:#2f6fb3}.opt.o2{background:#c98a12}.opt.o3{background:#2f8a5b}
+  .opts.picked .opt{filter:grayscale(.85) opacity(.5)}.opts.picked .opt.me{filter:none;transform:scale(1.02);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--gold)}
+  .secs{font-variant-numeric:tabular-nums;background:rgba(0,0,0,.2);border-radius:99px;padding:2px 12px}
+  </style>
+  <section id="sPlay" hidden>
+    <div class="phead"><span id="pNo"></span><span class="secs" id="pSec"></span></div>
+    <div class="tbar" id="tbar"><i id="tfill"></i></div>
+    <div class="card"><p class="qtext" id="qText"></p><div class="opts" id="opts"></div></div>
+  </section>
+
+  <section id="sSend" class="card c" hidden>
+    <h2 id="sendT">Đang gửi bài…</h2>
+    <p class="mut" id="sendMsg">Nhiều người gửi cùng lúc, chờ vài giây nhé.</p>
+    <button class="btn" id="resend" hidden>Gửi lại</button>
+  </section>
+
+  <style>
+  .score{font:800 clamp(64px,22vw,96px)/1 "Be Vietnam Pro",sans-serif;color:var(--wine);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .rank{display:inline-block;background:var(--gold);color:#3b2a05;font-weight:800;border-radius:99px;padding:6px 18px;font-size:18px;margin:8px 0 4px}
+  .rev{list-style:none;padding:0;margin:18px 0 0;text-align:left;display:grid;gap:8px}
+  .rev li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px}
+  .rev .ok{color:#1f7a4a;font-weight:700}.rev .no{color:#b3261e;font-weight:700}
+  .rev small{display:block;color:var(--mut)}
+  </style>
+  <section id="sDone" class="card c" hidden>
+    <div class="mut" id="dName"></div>
+    <div class="score" id="dScore">0</div><div class="mut">điểm</div>
+    <div class="rank" id="dRank"></div>
+    <p id="dMsg" style="margin:8px 0 0"></p>
+    <p class="mut" style="font-size:14px;margin:6px 0 0">Xem bảng xếp hạng trên màn hình lớn nhé!</p>
+    <ul class="rev" id="dRev"></ul>
+  </section>
+
+  <p id="demoNote" hidden style="color:#f3d9a0;text-align:center;font-size:13px;margin-top:16px">Chế độ thử: câu hỏi mẫu, dữ liệu chỉ lưu trong trình duyệt này.</p>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+{
+const {get,post,retry,sleep,esc,DEMO}=window.Quiz,$=id=>document.getElementById(id);
+const KD="quizDevice",KR="quizResult.v1",KP="quizPending.v1";
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let device=store.get(KD);if(!device){device=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));store.set(KD,device)}
+let state=null,side="",me={},answers=[],times=[],qi=0,timer=0;
+const show=id=>{for(const s of["sLoad","sClosed","sJoin","sPlay","sSend","sDone"])$(s).hidden=s!==id;window.scrollTo(0,0)};
+$("demoNote").hidden=!DEMO;
+
+function setTitle(s){if(s&&s.bride)$("title").innerHTML=`Ai hiểu ${esc(s.bride)} <i>&amp;</i> ${esc(s.groom)} nhất?`}
+
+async function load(){show("sLoad");
+ try{state=await retry(()=>get("state"),3)}catch(e){$("closedMsg").textContent="Không kết nối được. Kiểm tra mạng rồi bấm Thử lại.";show("sClosed");return}
+ if(!state.ok){$("closedMsg").textContent=state.error||"Có lỗi, thử lại sau.";show("sClosed");return}
+ setTitle(state);
+ const done=store.get(KR);if(done&&done.device===device){renderDone(done);return}
+ const pend=store.get(KP);if(pend){me=pend.me;answers=pend.answers;times=pend.times;submit();return}
+ if(!state.open){$("closedMsg").textContent="Chờ MC thông báo bắt đầu rồi bấm “Thử lại” nhé.";show("sClosed");return}
+ $("rN").textContent=state.questions.length+" câu hỏi";show("sJoin");$("nm").focus()}
+$("retryLoad").onclick=load;
+
+$("sides").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;side=b.textContent;for(const c of $("sides").children)c.setAttribute("aria-pressed",c===b)};
+$("joinF").onsubmit=e=>{e.preventDefault();const n=$("nm").value.replace(/\s+/g," ").trim();
+ if(!n){$("joinErr").textContent="Nhập tên để còn lên bảng xếp hạng nhé.";return}
+ if(!side){$("joinErr").textContent="Chọn bạn là khách bên nào.";return}
+ me={name:n,side};answers=[];times=[];qi=0;show("sPlay");ask()};
+
+function ask(){const q=state.questions[qi],L="ABCD";
+ $("pNo").textContent="Câu "+(qi+1)+"/"+state.questions.length;$("qText").textContent=q.q;
+ $("opts").className="opts";$("opts").innerHTML=q.options.map((o,i)=>`<button class="opt o${i}" data-i="${i}"><b>${L[i]}</b><span>${esc(o)}</span></button>`).join("");
+ const t0=performance.now(),ms=q.secs*1000,fill=$("tfill");let done=false;
+ const tick=()=>{if(done)return;const left=Math.max(0,ms-(performance.now()-t0));fill.style.transform=`scaleX(${left/ms})`;$("pSec").textContent=Math.ceil(left/1000)+" giây";$("tbar").classList.toggle("low",left<4000);
+  if(left<=0){finish(-1,ms)}else timer=requestAnimationFrame(tick)};
+ const finish=async(i,t)=>{if(done)return;done=true;cancelAnimationFrame(timer);answers[qi]=i;times[qi]=Math.round(t);
+  if(i>=0){$("opts").classList.add("picked");$("opts").children[i].classList.add("me")}
+  await sleep(i>=0?450:250);qi++;if(qi<state.questions.length)ask();else{store.set(KP,{me,answers,times});submit()}};
+ $("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)finish(+b.dataset.i,performance.now()-t0)};
+ tick()}
+
+async function submit(){show("sSend");$("sendT").textContent="Đang gửi bài…";$("sendMsg").textContent="Nhiều người gửi cùng lúc, chờ vài giây nhé.";$("resend").hidden=true;
+ try{const r=await retry(()=>post({action:"submit",device,name:me.name,side:me.side,answers,times}),7);
+  if(r.ok){const res={...r,device,name:me.name,answers,questions:state.questions};store.set(KR,res);localStorage.removeItem(KP);renderDone(res);return}
+  localStorage.removeItem(KP);
+  $("sendT").textContent=r.duplicate?"Máy này đã chơi rồi":r.closed?"Trò chơi đã đóng":"Chưa gửi được";
+  $("sendMsg").textContent=r.duplicate?"Mỗi điện thoại chỉ chơi một lần thôi nhé.":r.closed?"Rất tiếc, MC đã khoá trò chơi trước khi bài của bạn tới.":(r.error||"Có lỗi.");
+ }catch(e){$("sendT").textContent="Chưa gửi được";$("sendMsg").textContent="Mạng đang chập chờn. Bài của bạn vẫn được giữ, bấm Gửi lại.";$("resend").hidden=false}}
+$("resend").onclick=submit;
+
+function renderDone(r){const L="ABCD";
+ $("dName").textContent=r.name;$("dScore").textContent=r.score;$("dRank").textContent="Hạng "+r.rank+" / "+r.count;
+ $("dMsg").textContent="Đúng "+r.correct+"/"+r.total+" câu. "+(r.correct===r.total?"Tri kỷ thật sự!":r.correct>=r.total*.7?"Hiểu hai người lắm đấy!":r.correct>=r.total*.4?"Cũng khá đấy!":"Phải đi ăn cưới nhiều hơn rồi!");
+ $("dRev").innerHTML=(r.questions||[]).map((q,i)=>{const a=r.answers[i],k=r.key[i],ok=a===k;
+  return`<li><span class="${ok?"ok":"no"}">${ok?"✓":"✗"}</span> ${esc(q.q)}<small>Đáp án: ${L[k]}. ${esc(q.options[k])}${ok?"":a>=0?" · Bạn chọn "+L[a]:" · Hết giờ"}</small></li>`}).join("");
+ show("sDone")}
+
+load();
+}
+</script>
+</body>
+</html>
