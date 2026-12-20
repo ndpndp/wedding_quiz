@@ -10,7 +10,9 @@
  */
 
 const SH_Q = 'CauHoi', SH_C = 'CauHinh', SH_R = 'KetQua';
-const R_HEAD = ['Thời gian', 'Tên', 'Bên', 'Điểm', 'Số câu đúng', 'Tổng thời gian (giây)', 'Mã máy', 'Đáp án đã chọn'];
+const R_HEAD = ['Thời gian', 'Tên', 'Bên', 'Điểm', 'Số câu đúng', 'Tổng thời gian (giây)', 'Mã máy', 'Đáp án đã chọn', 'Mã lượt'];
+const PLAYS_KEY = 'Số lần chơi mỗi máy';
+const PLAYS_ROW = [PLAYS_KEY, 3, 'Mỗi điện thoại chơi tối đa bấy nhiêu lần (1–10). Bảng xếp hạng lấy lượt điểm cao nhất'];
 
 function caiDat() {
   const ss = SpreadsheetApp.getActive();
@@ -38,14 +40,23 @@ function caiDat() {
      ['Tên chú rể', 'Chú rể', ''],
      ['Trạng thái', 'Đóng', 'Mở hoặc Đóng. Có thể đổi trên màn chiếu bằng mã PIN'],
      ['Mã PIN', String(Math.floor(1000 + Math.random() * 9000)), 'Dùng trên màn chiếu để mở/đóng game'],
-     ['Số giây mỗi câu', 15, 'Mặc định, nếu câu hỏi không ghi riêng']
+     ['Số giây mỗi câu', 15, 'Mặc định, nếu câu hỏi không ghi riêng'],
+     PLAYS_ROW
     ].forEach(r => c.appendRow(r));
     c.getRange('B5').setNumberFormat('@');
     c.getRange('A1:C1').setFontWeight('bold'); c.setColumnWidth(1, 160); c.setColumnWidth(3, 380);
+  } else {
+    // Sheet cũ: thêm dòng số lần chơi nếu chưa có
+    const c = ss.getSheetByName(SH_C);
+    if (!c.getRange('A:A').getValues().some(r => String(r[0]).trim() === PLAYS_KEY)) c.appendRow(PLAYS_ROW);
   }
   if (!ss.getSheetByName(SH_R)) {
     const r = ss.insertSheet(SH_R);
-    r.appendRow(R_HEAD); r.setFrozenRows(1); r.getRange('A1:H1').setFontWeight('bold');
+    r.appendRow(R_HEAD); r.setFrozenRows(1); r.getRange('A1:I1').setFontWeight('bold');
+  } else {
+    // Sheet cũ: thêm tiêu đề cột Mã lượt
+    const r = ss.getSheetByName(SH_R);
+    if (!String(r.getRange('I1').getValue()).trim()) r.getRange('I1').setValue(R_HEAD[8]).setFontWeight('bold');
   }
   const s1 = ss.getSheetByName('Sheet1') || ss.getSheetByName('Trang tính1');
   if (s1 && ss.getSheets().length > 3 && s1.getLastRow() === 0) ss.deleteSheet(s1);
@@ -62,7 +73,8 @@ function cfg_() {
     groom: String(o['Tên chú rể'] || 'Chú rể'),
     open: /^m/i.test(String(o['Trạng thái'] || '').trim()),
     pin: String(o['Mã PIN'] || '').trim(),
-    seconds: Math.max(5, Math.min(60, parseInt(o['Số giây mỗi câu'], 10) || 15))
+    seconds: Math.max(5, Math.min(60, parseInt(o['Số giây mỗi câu'], 10) || 15)),
+    plays: Math.max(1, Math.min(10, parseInt(o[PLAYS_KEY], 10) || 3)) // chưa có dòng này trong Sheet thì mặc định 3
   };
 }
 
@@ -82,9 +94,16 @@ function questions_(defSecs) {
 function results_() {
   const s = sh_(SH_R), n = s.getLastRow() - 1;
   if (n < 1) return [];
-  return s.getRange(2, 1, n, 7).getValues().map((r, i) => ({
-    row: i, name: String(r[1]), side: String(r[2]), score: Number(r[3]) || 0, correct: Number(r[4]) || 0, time: Number(r[5]) || 0, device: String(r[6])
+  return s.getRange(2, 1, n, 9).getValues().map((r, i) => ({
+    row: i, name: String(r[1]), side: String(r[2]), score: Number(r[3]) || 0, correct: Number(r[4]) || 0, time: Number(r[5]) || 0, device: String(r[6]), sid: String(r[8])
   }));
+}
+
+// Mỗi máy chỉ giữ lượt tốt nhất, đã xếp hạng
+function best_(rs) {
+  const m = {};
+  rs.forEach(r => { const k = r.device || ('row' + r.row); if (!m[k] || better_(r, m[k]) < 0) m[k] = r; });
+  return Object.keys(m).map(k => m[k]).sort(better_);
 }
 
 // Cấu hình + câu hỏi đọc từ Sheet một lần rồi giữ 60 giây, để mỗi lượt nộp bài không phải đọc lại Sheet
@@ -133,7 +152,7 @@ function doGet(e) {
     if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
     const d = data_(), c = d.c;
     const qs = d.qs.map(x => ({ q: x.q, options: x.options, secs: x.secs })); // không gửi đáp án
-    const out = JSON.stringify({ ok: true, open: c.open, bride: c.bride, groom: c.groom, questions: qs });
+    const out = JSON.stringify({ ok: true, open: c.open, bride: c.bride, groom: c.groom, plays: c.plays, questions: qs });
     cache.put('state', out, 15);
     return ContentService.createTextOutput(out).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -142,7 +161,7 @@ function doGet(e) {
 }
 
 function board_() {
-  const rs = results_().sort(better_);
+  const rs = best_(results_()); // mỗi máy một dòng: lượt điểm cao nhất
   const teams = {};
   rs.forEach(r => { if (!r.side) return; const t = teams[r.side] || (teams[r.side] = { n: 0, sum: 0 }); t.n++; t.sum += r.score; });
   Object.keys(teams).forEach(k => { teams[k] = { n: teams[k].n, avg: Math.round(teams[k].sum / teams[k].n) }; });
@@ -163,12 +182,15 @@ function doPost(e) {
 
 function submit_(b) {
   const d = data_(), c = d.c, qs = d.qs;
-  if (!c.open) return { ok: false, closed: true, error: 'Trò chơi đang đóng.' };
   const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const device = String(b.device || '').slice(0, 64);
   if (!name || !device) return { ok: false, error: 'Thiếu tên.' };
+  // Mỗi lượt chơi có mã riêng: gửi lại cùng một lượt (mạng chập chờn) không bị ghi thành lượt mới.
+  // Trang cũ không gửi mã lượt thì dùng mã máy, tức mỗi máy 1 lượt như trước.
+  const sid = String(b.sid || '').slice(0, 64) || device;
   const cache = CacheService.getScriptCache();
-  if (cache.get('dv_' + device)) return again_(device, qs.length);
+  if (cache.get('sid_' + sid)) return mine_(results_(), sid, qs.length, c.plays);
+  if (!c.open) return { ok: false, closed: true, error: 'Trò chơi đang đóng.' };
   const ans = Array.isArray(b.answers) ? b.answers : [], tms = Array.isArray(b.times) ? b.times : [];
 
   let score = 0, correct = 0, total = 0;
@@ -183,28 +205,26 @@ function submit_(b) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(25000)) return { ok: false, busy: true, error: 'Máy chủ đang bận, đang thử lại…' };
   try {
-    const s = sh_(SH_R);
-    if (s.getLastRow() > 1 && s.getRange(2, 7, s.getLastRow() - 1, 1).createTextFinder(device).matchEntireCell(true).findNext()) {
-      lock.releaseLock();
-      return again_(device, qs.length);
+    const s = sh_(SH_R), n = s.getLastRow() - 1;
+    if (n > 0) {
+      if (s.getRange(2, 9, n, 1).createTextFinder(sid).matchEntireCell(true).findNext()) return mine_(results_(), sid, qs.length, c.plays);
+      const used = s.getRange(2, 7, n, 1).createTextFinder(device).matchEntireCell(true).findAll().length;
+      if (used >= c.plays) return { ok: false, limit: true, max: c.plays, error: 'Máy này đã chơi đủ ' + c.plays + ' lượt.' };
     }
     // thêm dấu ' để tên không bị hiểu là công thức
-    s.appendRow([new Date(), /^[=+\-@]/.test(name) ? "'" + name : name, side, score, correct, secs, device, ans.map(x => (x >= 0 ? 'ABCD'[x] : '-')).join('')]);
+    s.appendRow([new Date(), /^[=+\-@]/.test(name) ? "'" + name : name, side, score, correct, secs, device, ans.map(x => (x >= 0 ? 'ABCD'[x] : '-')).join(''), sid]);
   } finally { lock.releaseLock(); }
-  cache.put('dv_' + device, '1', 21600);
-
-  const rs = results_();
-  const me = { score, time: secs, row: rs.length - 1 };
-  const rank = rs.filter(r => better_(r, me) < 0).length + 1;
-  return { ok: true, score, correct, total: qs.length, rank, count: rs.length }; // không gửi đáp án về điện thoại
+  cache.put('sid_' + sid, '1', 21600);
+  return mine_(results_(), sid, qs.length, c.plays);
 }
 
-// Máy đã nộp bài: trả lại đúng kết quả đã ghi (điểm, hạng hiện tại)
-function again_(device, total) {
-  const rs = results_(), me = rs.filter(r => r.device === device)[0];
-  if (!me) return { ok: false, error: 'Chưa gửi được, thử lại nhé.', busy: true };
-  const rank = rs.filter(r => better_(r, me) < 0).length + 1;
-  return { ok: true, again: true, score: me.score, correct: me.correct, total: total, rank: rank, count: rs.length };
+// Kết quả của một lượt: điểm lượt đó, hạng theo lượt tốt nhất của máy, số lượt đã chơi (không gửi đáp án về điện thoại)
+function mine_(rs, sid, total, max) {
+  const me = rs.filter(r => r.sid === sid)[0];
+  if (!me) return { ok: false, busy: true, error: 'Chưa gửi được, thử lại nhé.' };
+  const bs = best_(rs), i = bs.findIndex(r => r.device === me.device);
+  return { ok: true, score: me.score, correct: me.correct, total: total, rank: i + 1, count: bs.length, best: bs[i].score,
+    plays: rs.filter(r => r.device === me.device).length, max: max };
 }
 
 function setStatus_(b) {

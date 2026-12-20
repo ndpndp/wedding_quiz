@@ -48,6 +48,6 @@ Chưa dán URL vào `config.js` thì trang chạy **chế độ thử** (câu h�
 
 - Sửa câu hỏi/tên trong Sheet: có hiệu lực sau khoảng 15 giây, không cần triển khai lại. **Đừng sửa câu hỏi khi game đang mở.**
 - Sửa `Code.gs`: phải **Triển khai → Quản lý triển khai → ✏️ → Phiên bản: Phiên bản mới → Triển khai** thì mới có tác dụng (URL giữ nguyên).
-- Mỗi điện thoại chơi được 1 lần. Điểm: mỗi câu đúng 100 điểm + tối đa 50 điểm thưởng trả lời nhanh. Bằng điểm thì ai tổng thời gian ít hơn đứng trên.
+- Mỗi điện thoại chơi tối đa 3 lần (đổi ở dòng **Số lần chơi mỗi máy** trong **CauHinh**, 1–10). Bảng xếp hạng chỉ tính lượt điểm cao nhất của mỗi máy. Điểm: mỗi câu đúng 100 điểm + tối đa 50 điểm thưởng trả lời nhanh. Bằng điểm thì ai tổng thời gian ít hơn đứng trên.
 - Nhiều khách gửi cùng lúc: trang tự gửi lại khi máy chủ bận; bài làm được giữ trên điện thoại cho đến khi gửi thành công.
 - Cần Wi-Fi hoặc 4G ở nơi tổ chức.

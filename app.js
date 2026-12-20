@@ -42,30 +42,37 @@
   const dload = () => { try { return JSON.parse(localStorage.getItem(DK)) || { open: true, rows: [] }; } catch (e) { return { open: true, rows: [] }; } };
   const dsave = d => { try { localStorage.setItem(DK, JSON.stringify(d)); } catch (e) {} };
   const better = (a, b) => b.score - a.score || a.time - b.time || a.row - b.row;
+  const PLAYS = 3;
+  const rowsOf = d => d.rows.map((r, i) => ({ ...r, row: i }));
+  const best = rs => { const m = {}; rs.forEach(r => { if (!m[r.device] || better(r, m[r.device]) < 0) m[r.device] = r; }); return Object.values(m).sort(better); };
+  const mine = (d, sid) => {
+    const rs = rowsOf(d), me = rs.find(r => r.sid === sid), bs = best(rs), i = bs.findIndex(r => r.device === me.device);
+    return { ok: true, score: me.score, correct: me.correct, total: DQ.length, rank: i + 1, count: bs.length, best: bs[i].score, plays: rs.filter(r => r.device === me.device).length, max: PLAYS };
+  };
   const demo = {
     async get(action) {
       await sleep(250); const d = dload();
       if (action === "board") {
-        const rs = d.rows.map((r, i) => ({ ...r, row: i })).sort(better), teams = {};
+        const rs = best(rowsOf(d)), teams = {};
         rs.forEach(r => { if (!r.side) return; const t = teams[r.side] || (teams[r.side] = { n: 0, sum: 0 }); t.n++; t.sum += r.score; });
         Object.keys(teams).forEach(k => teams[k] = { n: teams[k].n, avg: Math.round(teams[k].sum / teams[k].n) });
         return { ok: true, count: rs.length, open: d.open, top: rs.slice(0, 20), teams };
       }
       if (action === "answers") return d.open ? { ok: false, open: true } : { ok: true, questions: DQ.map(x => ({ q: x[0], options: x[1], key: x[2] })) };
-      return { ok: true, open: d.open, bride: "Cô dâu", groom: "Chú rể", questions: DQ.map(x => ({ q: x[0], options: x[1], secs: x[3] })) };
+      return { ok: true, open: d.open, bride: "Cô dâu", groom: "Chú rể", plays: PLAYS, questions: DQ.map(x => ({ q: x[0], options: x[1], secs: x[3] })) };
     },
     async post(b) {
       await sleep(400); const d = dload();
       if (b.action === "setStatus") { if (String(b.pin) !== "1234") return { ok: false, error: "Sai mã PIN (chế độ thử: 1234)." }; d.open = !!b.open; dsave(d); return { ok: true, open: d.open }; }
+      const sid = b.sid || b.device;
+      if (d.rows.some(r => r.sid === sid)) return mine(d, sid);
       if (!d.open) return { ok: false, closed: true, error: "Trò chơi đang đóng." };
-      const old = d.rows.findIndex(r => r.device === b.device);
-      if (old >= 0) { const me = { ...d.rows[old], row: old }; return { ok: true, again: true, score: me.score, correct: me.correct, total: DQ.length, rank: d.rows.map((r, i) => ({ ...r, row: i })).filter(r => better(r, me) < 0).length + 1, count: d.rows.length }; }
+      if (d.rows.filter(r => r.device === b.device).length >= PLAYS) return { ok: false, limit: true, max: PLAYS, error: "Máy này đã chơi đủ " + PLAYS + " lượt." };
       let score = 0, correct = 0, total = 0;
       DQ.forEach((q, i) => { const t = Math.max(0, Math.min(q[3] * 1000, +b.times[i] || q[3] * 1000)); total += t; if (+b.answers[i] === q[2]) { correct++; score += 100 + Math.round(50 * (1 - t / (q[3] * 1000))); } });
-      const me = { name: String(b.name).slice(0, 40), side: b.side || "", score, correct, time: Math.round(total / 100) / 10, device: b.device, row: d.rows.length };
+      const me = { name: String(b.name).slice(0, 40), side: b.side || "", score, correct, time: Math.round(total / 100) / 10, device: b.device, sid };
       d.rows.push(me); dsave(d);
-      const rank = d.rows.map((r, i) => ({ ...r, row: i })).filter(r => better(r, me) < 0).length + 1;
-      return { ok: true, score, correct, total: DQ.length, rank, count: d.rows.length };
+      return mine(d, sid);
     }
   };
 
