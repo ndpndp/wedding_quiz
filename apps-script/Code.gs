@@ -12,7 +12,7 @@
 const SH_Q = 'CauHoi', SH_C = 'CauHinh', SH_R = 'KetQua';
 const R_HEAD = ['Thời gian', 'Tên', 'Bên', 'Điểm', 'Số câu đúng', 'Tổng thời gian (giây)', 'Mã máy', 'Đáp án đã chọn', 'Mã lượt'];
 const PLAYS_KEY = 'Số lần chơi mỗi máy';
-const PLAYS_ROW = [PLAYS_KEY, 3, 'Mỗi điện thoại chơi tối đa bấy nhiêu lần (1–10). Bảng xếp hạng lấy lượt điểm cao nhất'];
+const PLAYS_ROW = [PLAYS_KEY, 2, 'Mỗi điện thoại chơi tối đa bấy nhiêu lần (1–10). Bảng xếp hạng lấy lượt điểm cao nhất'];
 
 function caiDat() {
   const ss = SpreadsheetApp.getActive();
@@ -74,7 +74,7 @@ function cfg_() {
     open: /^m/i.test(String(o['Trạng thái'] || '').trim()),
     pin: String(o['Mã PIN'] || '').trim(),
     seconds: Math.max(5, Math.min(60, parseInt(o['Số giây mỗi câu'], 10) || 15)),
-    plays: Math.max(1, Math.min(10, parseInt(o[PLAYS_KEY], 10) || 3)) // chưa có dòng này trong Sheet thì mặc định 3
+    plays: Math.max(1, Math.min(10, parseInt(o[PLAYS_KEY], 10) || 2)) // chưa có dòng này trong Sheet thì mặc định 2
   };
 }
 

@@ -42,7 +42,7 @@
   const dload = () => { try { return JSON.parse(localStorage.getItem(DK)) || { open: true, rows: [] }; } catch (e) { return { open: true, rows: [] }; } };
   const dsave = d => { try { localStorage.setItem(DK, JSON.stringify(d)); } catch (e) {} };
   const better = (a, b) => b.score - a.score || a.time - b.time || a.row - b.row;
-  const PLAYS = 3;
+  const PLAYS = 2;
   const rowsOf = d => d.rows.map((r, i) => ({ ...r, row: i }));
   const best = rs => { const m = {}; rs.forEach(r => { if (!m[r.device] || better(r, m[r.device]) < 0) m[r.device] = r; }); return Object.values(m).sort(better); };
   const mine = (d, sid) => {
