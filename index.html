@@ -96,7 +96,8 @@ input[type=text]{width:100%;min-height:52px;font:500 18px "Be Vietnam Pro",sans-
   <style>
   .score{font:800 clamp(64px,22vw,96px)/1 "Be Vietnam Pro",sans-serif;color:var(--wine);margin:6px 0 2px;font-variant-numeric:tabular-nums}
   .rank{display:inline-block;background:var(--gold);color:#3b2a05;font-weight:800;border-radius:99px;padding:6px 18px;font-size:18px;margin:8px 0 4px}
-  .lb{list-style:none;padding:0;margin:16px 0 0;text-align:left;display:grid;gap:8px}
+  .lb{list-style:none;padding:2px 4px 2px 2px;margin:16px 0 0;text-align:left;display:grid;gap:8px;max-height:min(440px,60vh);overflow-y:auto;overscroll-behavior:contain}
+  .lb:empty{display:none}
   .lb li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
   .lb .n{width:30px;height:30px;border-radius:99px;background:#f4eced;color:var(--wine);display:grid;place-items:center;font-weight:800;font-size:14px}
   .lb li:nth-child(-n+3) .n{background:var(--gold);color:#3b2a05}
@@ -107,10 +108,9 @@ input[type=text]{width:100%;min-height:52px;font:500 18px "Be Vietnam Pro",sans-
   </style>
   <section id="sDone" class="card c" hidden>
     <div class="mut" id="dName"></div>
-    <div class="score" id="dScore">0</div><div class="mut">điểm</div>
+    <div class="score" id="dScore">0</div>
     <div class="rank" id="dRank"></div>
     <p id="dMsg" style="margin:8px 0 0"></p>
-    <p class="mut" style="font-size:14px;margin:6px 0 0">Xem bảng xếp hạng trên màn hình lớn nhé!</p>
     <div style="margin-top:16px"><button class="btn ghost" id="lbBtn">Bảng xếp hạng</button><p class="mut" id="lbMsg" style="font-size:14px;margin:8px 0 0" aria-live="polite"></p></div>
     <ol class="lb" id="lb"></ol>
   </section>
@@ -180,14 +180,15 @@ function renderDone(r){
  $("lb").innerHTML="";$("lbMsg").textContent="";$("lbBtn").textContent="Bảng xếp hạng";
  show("sDone")}
 
-// Bảng xếp hạng top 10 (máy chủ chỉ trả về 10 người đầu); bấm lại để cập nhật
+// Bảng xếp hạng top 20 (máy chủ chỉ trả về 20 người đầu), cuộn trong khung; bấm lại để cập nhật
 $("lbBtn").onclick=async()=>{const r=store.get(KR);if(!r)return;$("lbBtn").disabled=true;$("lbMsg").textContent="Đang tải bảng xếp hạng…";
  try{const b=await retry(()=>get("board"),3);
   if(!b.ok){$("lbMsg").textContent=b.error||"Chưa tải được, thử lại sau.";return}
   const top=b.top||[],i=top.findIndex(x=>x.name===r.name&&x.score===r.score);
   if(i>=0)$("dRank").textContent="Hạng "+(i+1)+" / "+b.count;
   $("lb").innerHTML=top.map((x,k)=>`<li${k===i?' class="me"':""}><span class="n">${k+1}</span><span class="nm">${esc(x.name)}${k===i?" (bạn)":""}<small>${x.side?esc(x.side)+" · ":""}Đúng ${x.correct} câu</small></span><span class="pt">${x.score}</span></li>`).join("");
-  $("lbMsg").textContent=!top.length?"Chưa có ai trên bảng xếp hạng.":(i<0?"Bạn chưa lọt top "+top.length+". ":"")+b.count+" người đã chơi"+(b.open?", bảng còn thay đổi.":".");
+  const lb=$("lb"),mine=lb.querySelector(".me");lb.scrollTop=mine?mine.offsetTop-lb.offsetTop-lb.clientHeight/2+mine.offsetHeight/2:0; // cuộn tới dòng của mình
+  $("lbMsg").textContent=!top.length?"Chưa có ai trên bảng xếp hạng.":i<0?"Bạn chưa lọt top "+top.length+".":"";
   $("lbBtn").textContent="Cập nhật bảng xếp hạng"}
  catch(e){$("lbMsg").textContent="Mạng chập chờn, bấm lại nhé."}
  finally{$("lbBtn").disabled=false}};

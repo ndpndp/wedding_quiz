@@ -146,7 +146,7 @@ function board_() {
   const teams = {};
   rs.forEach(r => { if (!r.side) return; const t = teams[r.side] || (teams[r.side] = { n: 0, sum: 0 }); t.n++; t.sum += r.score; });
   Object.keys(teams).forEach(k => { teams[k] = { n: teams[k].n, avg: Math.round(teams[k].sum / teams[k].n) }; });
-  return { ok: true, count: rs.length, open: data_().c.open, top: rs.slice(0, 10).map(r => ({ name: r.name, side: r.side, score: r.score, correct: r.correct, time: r.time })), teams };
+  return { ok: true, count: rs.length, open: data_().c.open, top: rs.slice(0, 20).map(r => ({ name: r.name, side: r.side, score: r.score, correct: r.correct, time: r.time })), teams };
 }
 
 function doPost(e) {

@@ -137,7 +137,7 @@ function setOpen(o){$("pill").classList.toggle("on",!!o);$("pillT").textContent=
 async function loadState(){try{const s=await retry(()=>get("state"),3);if(s.ok){$("title").innerHTML=`Ai hiểu ${esc(s.bride)} <i>&amp;</i> ${esc(s.groom)} nhất?`;setOpen(s.open)}}catch(e){$("pillT").textContent="Không kết nối được máy chủ"}}
 
 async function loadBoard(){if(document.hidden)return;
- try{const b=await get("board");if(!b.ok)return;top=b.top||[];setOpen(b.open);$("count").textContent=b.count+" người chơi";
+ try{const b=await get("board");if(!b.ok)return;top=(b.top||[]).slice(0,10);setOpen(b.open);$("count").textContent=b.count+" người chơi";
   const prev=$("rows").dataset.sig,sig=top.map(r=>r.name+r.score).join("|");
   if(sig!==prev){$("rows").dataset.sig=sig;
    $("rows").innerHTML=top.length?top.map((r,i)=>`<li><span class="n">${i+1}</span><span class="nm">${esc(r.name)}</span><span class="sd">${esc(r.side)} · ${r.correct} đúng</span><span class="sc">${r.score}</span></li>`).join(""):'<li class="empty">Chưa có ai chơi. Quét mã QR để là người đầu tiên!</li>'}

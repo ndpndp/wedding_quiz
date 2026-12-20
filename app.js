@@ -49,7 +49,7 @@
         const rs = d.rows.map((r, i) => ({ ...r, row: i })).sort(better), teams = {};
         rs.forEach(r => { if (!r.side) return; const t = teams[r.side] || (teams[r.side] = { n: 0, sum: 0 }); t.n++; t.sum += r.score; });
         Object.keys(teams).forEach(k => teams[k] = { n: teams[k].n, avg: Math.round(teams[k].sum / teams[k].n) });
-        return { ok: true, count: rs.length, open: d.open, top: rs.slice(0, 10), teams };
+        return { ok: true, count: rs.length, open: d.open, top: rs.slice(0, 20), teams };
       }
       if (action === "answers") return d.open ? { ok: false, open: true } : { ok: true, questions: DQ.map(x => ({ q: x[0], options: x[1], key: x[2] })) };
       return { ok: true, open: d.open, bride: "Cô dâu", groom: "Chú rể", questions: DQ.map(x => ({ q: x[0], options: x[1], secs: x[3] })) };
